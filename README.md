@@ -23,7 +23,11 @@ CheckPoint allows users to register active tasks or goals, record daily progress
 - [x] Local SQLite schema and CRUD operations with progress history
 - [x] Unit and instrumented test coverage for the data layer
 
-### v0.2 — User Interface & Core Flows
-- [ ] Activity list screen with status filtering
-- [ ] Create activity and update status flows
+### v0.2 — User Interface & Activity Creation (Current)
+- [x] Activity list screen with `RecyclerView` and empty state handling
+- [x] Create activity flow via Material dialog persisted to SQLite
+
+### v0.3 — Lifecycle Management & Progress Logs
+- [ ] Activity status filtering (`IN_PROGRESS`, `SUSPENDED`, `COMPLETED`)
+- [ ] Update status, edit, and delete activity flows
 - [ ] Progress entry logging and history view per activity
