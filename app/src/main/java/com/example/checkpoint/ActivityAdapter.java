@@ -19,11 +19,20 @@ public class ActivityAdapter extends RecyclerView.Adapter<ActivityAdapter.Activi
         void onActivityClick(ActivityItem item);
     }
 
+    public interface OnActivityLongClickListener {
+        boolean onActivityLongClick(ActivityItem item);
+    }
+
     private final List<ActivityItem> items = new ArrayList<>();
     private final OnActivityClickListener clickListener;
+    private OnActivityLongClickListener longClickListener;
 
     public ActivityAdapter(OnActivityClickListener clickListener) {
         this.clickListener = clickListener;
+    }
+
+    public void setOnActivityLongClickListener(OnActivityLongClickListener longClickListener) {
+        this.longClickListener = longClickListener;
     }
 
     public void setItems(List<ActivityItem> newItems) {
@@ -53,6 +62,13 @@ public class ActivityAdapter extends RecyclerView.Adapter<ActivityAdapter.Activi
             if (clickListener != null) {
                 clickListener.onActivityClick(item);
             }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            if (longClickListener != null) {
+                return longClickListener.onActivityLongClick(item);
+            }
+            return false;
         });
     }
 

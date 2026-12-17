@@ -141,6 +141,30 @@ public class CheckPointDbHelper extends SQLiteOpenHelper {
         );
     }
 
+    public int updateActivityDetails(long activityId, String newTitle, String newCategory) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_ACTIVITY_TITLE, newTitle.trim());
+        values.put(COL_ACTIVITY_CATEGORY,
+                (newCategory == null || newCategory.trim().isEmpty()) ? "Geral" : newCategory.trim());
+
+        return db.update(
+                TABLE_ACTIVITIES,
+                values,
+                COL_ACTIVITY_ID + " = ?",
+                new String[]{String.valueOf(activityId)}
+        );
+    }
+
+    public int deleteActivity(long activityId) {
+        SQLiteDatabase db = getWritableDatabase();
+        return db.delete(
+                TABLE_ACTIVITIES,
+                COL_ACTIVITY_ID + " = ?",
+                new String[]{String.valueOf(activityId)}
+        );
+    }
+
     public long insertEntry(CheckPointEntry entry) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
