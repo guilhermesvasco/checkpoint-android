@@ -14,6 +14,8 @@ import com.example.checkpoint.model.CheckPointEntry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 public class CheckPointDbHelper extends SQLiteOpenHelper {
 
@@ -208,5 +210,26 @@ public class CheckPointDbHelper extends SQLiteOpenHelper {
             cursor.close();
         }
         return list;
+    }
+
+    public java.util.Map<Long, Integer> getEntryCountsByActivity() {
+        java.util.Map<Long, Integer> counts = new java.util.HashMap<>();
+        SQLiteDatabase db = getReadableDatabase();
+
+        String query = "SELECT " + COL_ENTRY_ACTIVITY_ID + ", COUNT(*) AS total "
+                + "FROM " + TABLE_ENTRIES + " "
+                + "GROUP BY " + COL_ENTRY_ACTIVITY_ID;
+
+        Cursor cursor = db.rawQuery(query, null);
+        try {
+            while (cursor.moveToNext()) {
+                long activityId = cursor.getLong(0);
+                int total = cursor.getInt(1);
+                counts.put(activityId, total);
+            }
+        } finally {
+            cursor.close();
+        }
+        return counts;
     }
 }

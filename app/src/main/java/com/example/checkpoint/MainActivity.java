@@ -1,13 +1,14 @@
 package com.example.checkpoint;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.example.checkpoint.model.CheckPointEntry;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -22,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.checkpoint.data.CheckPointDbHelper;
 import com.example.checkpoint.model.ActivityItem;
 import com.example.checkpoint.model.ActivityStatus;
+import com.example.checkpoint.model.CheckPointEntry;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -29,8 +31,10 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -41,6 +45,8 @@ public class MainActivity extends AppCompatActivity {
     private ChipGroup chipGroupStatusFilter;
 
     private final List<ActivityItem> allActivities = new ArrayList<>();
+
+    private Map<Long, Integer> entryCounts = new HashMap<>();
     @Nullable
     private ActivityStatus activeFilter = null;
 
@@ -115,7 +121,7 @@ public class MainActivity extends AppCompatActivity {
                     if (which == 0) {
                         showAddEntryDialog(item);
                     } else if (which == 1) {
-                        showEntryHistoryDialog(item);
+                        openEntryHistoryScreen(item);
                     } else if (which == 2) {
                         showStatusDialog(item);
                     } else if (which == 3) {
@@ -155,6 +161,7 @@ public class MainActivity extends AppCompatActivity {
 
             if (insertedId != -1) {
                 Toast.makeText(this, "Progress logged", Toast.LENGTH_SHORT).show();
+                loadActivities();
                 dialog.dismiss();
             } else {
                 Toast.makeText(this, "Could not save progress log", Toast.LENGTH_SHORT).show();
@@ -164,65 +171,70 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void showEntryHistoryDialog(ActivityItem item) {
-        List<CheckPointEntry> entries = dbHelper.getEntriesByActivityId(item.getId());
-
-        if (entries == null || entries.isEmpty()) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle("History • " + item.getTitle())
-                    .setMessage("No progress logs recorded yet.")
-                    .setNegativeButton("Close", null)
-                    .setPositiveButton("Add First Log", (dialog, which) -> showAddEntryDialog(item))
-                    .show();
-            return;
-        }
-
-        StringBuilder historyText = new StringBuilder();
-        for (int i = 0; i < entries.size(); i++) {
-            CheckPointEntry entry = entries.get(i);
-            historyText.append("• ")
-                    .append(entry.getEntryDate())
-                    .append(" — ")
-                    .append(entry.getProgressNote());
-
-            if (!TextUtils.isEmpty(entry.getComment())) {
-                historyText.append("\n   Note: ").append(entry.getComment());
-            }
-
-            if (i < entries.size() - 1) {
-                historyText.append("\n\n");
-            }
-        }
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("History (" + entries.size() + ") • " + item.getTitle())
-                .setMessage(historyText.toString())
-                .setNegativeButton("Close", null)
-                .setPositiveButton("Add Log", (dialog, which) -> showAddEntryDialog(item))
-                .show();
+    private void openEntryHistoryScreen(ActivityItem item) {
+        Intent intent = new Intent(this, ActivityHistoryActivity.class);
+        intent.putExtra(ActivityHistoryActivity.EXTRA_ACTIVITY_ID, item.getId());
+        intent.putExtra(ActivityHistoryActivity.EXTRA_ACTIVITY_TITLE, item.getTitle());
+        startActivity(intent);
     }
 
     private void showStatusDialog(ActivityItem item) {
-        ActivityStatus[] statuses = ActivityStatus.values();
-        String[] labels = new String[statuses.length];
-        int checkedIndex = 0;
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_update_status, null, false);
+        RadioGroup radioGroup = dialogView.findViewById(R.id.radioGroupStatus);
+        View layoutFinalComment = dialogView.findViewById(R.id.layoutFinalComment);
+        EditText editFinalComment = dialogView.findViewById(R.id.editFinalComment);
 
-        for (int i = 0; i < statuses.length; i++) {
-            labels[i] = statuses[i].getLabel();
-            if (statuses[i] == item.getStatus()) {
-                checkedIndex = i;
-            }
+        boolean hasFinalStatus = item.getStatus() == ActivityStatus.COMPLETED
+                || item.getStatus() == ActivityStatus.SUSPENDED;
+
+        if (item.getStatus() == ActivityStatus.COMPLETED) {
+            radioGroup.check(R.id.radioCompleted);
+        } else if (item.getStatus() == ActivityStatus.SUSPENDED) {
+            radioGroup.check(R.id.radioSuspended);
+        } else {
+            radioGroup.check(R.id.radioInProgress);
         }
 
-        final int[] selectedIndex = {checkedIndex};
+        if (hasFinalStatus) {
+            editFinalComment.setText(item.getFinalComment());
+            layoutFinalComment.setVisibility(View.VISIBLE);
+        } else {
+            editFinalComment.setText("");
+            layoutFinalComment.setVisibility(View.GONE);
+        }
+
+        radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            boolean showComment = checkedId == R.id.radioCompleted
+                    || checkedId == R.id.radioSuspended;
+            layoutFinalComment.setVisibility(showComment ? View.VISIBLE : View.GONE);
+            if (!showComment) {
+                editFinalComment.setText("");
+            }
+        });
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Update Status")
-                .setSingleChoiceItems(labels, checkedIndex, (dialog, which) -> selectedIndex[0] = which)
+                .setView(dialogView)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (dialog, which) -> {
-                    ActivityStatus chosen = statuses[selectedIndex[0]];
-                    int updated = dbHelper.updateActivityStatus(item.getId(), chosen, null);
+                    int checkedId = radioGroup.getCheckedRadioButtonId();
+                    ActivityStatus chosen;
+                    String finalComment = "";
+
+                    if (checkedId == R.id.radioCompleted) {
+                        chosen = ActivityStatus.COMPLETED;
+                    } else if (checkedId == R.id.radioSuspended) {
+                        chosen = ActivityStatus.SUSPENDED;
+                    } else {
+                        chosen = ActivityStatus.IN_PROGRESS;
+                    }
+
+                    if (chosen == ActivityStatus.COMPLETED || chosen == ActivityStatus.SUSPENDED) {
+                        finalComment = editFinalComment.getText() != null
+                                ? editFinalComment.getText().toString().trim() : "";
+                    }
+
+                    int updated = dbHelper.updateActivityStatus(item.getId(), chosen, finalComment);
                     if (updated > 0) {
                         loadActivities();
                     } else {
@@ -330,6 +342,7 @@ public class MainActivity extends AppCompatActivity {
         if (loaded != null) {
             allActivities.addAll(loaded);
         }
+        entryCounts = dbHelper.getEntryCountsByActivity();
         applyFilter();
     }
 
@@ -341,7 +354,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        adapter.setItems(filtered);
+        adapter.setItems(filtered, entryCounts);
 
         boolean isEmpty = filtered.isEmpty();
         textEmptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
