@@ -4,19 +4,13 @@ Local-first Android application for tracking ongoing activities and daily progre
 
 ## Overview
 
-# CheckPoint
-
-Local-first Android application for tracking ongoing activities and daily progress logs, built with Java and SQLite.
-
-## Overview
-
 CheckPoint allows users to register active tasks or goals, record daily progress entries with notes and optional comments, and manage each activity's lifecycle (`IN_PROGRESS`, `SUSPENDED`, `COMPLETED`).
 
 ## Architecture
 
 - **`model`**: Domain entities and business rules (`ActivityStatus`, `ActivityItem`, `CheckPointEntry`), enforcing encapsulation and input validation.
-- **`data`**: Local persistence layer powered by `SQLiteOpenHelper` (`CheckPointDbHelper`), structuring the `activities` and `checkpoint_entries` tables with referential integrity (`FOREIGN KEY ... ON DELETE CASCADE`).
-- **`ui`**: Material Design 3 interface (`MainActivity`, `ActivityAdapter`) featuring a `RecyclerView` activity feed, `ChipGroup` status filtering, and interactive dialogs for activity CRUD and progress logging.
+- **`data`**: Local persistence layer powered by `SQLiteOpenHelper` (`CheckPointDbHelper`), structuring the `activities` and `checkpoint_entries` tables with referential integrity (`FOREIGN KEY ... ON DELETE CASCADE`) and aggregated log count queries (`GROUP BY`).
+- **`ui`**: Material Design 3 interface (`MainActivity`, `ActivityHistoryActivity`, `ActivityAdapter`, `CheckPointEntryAdapter`) featuring a `RecyclerView` activity feed, `ChipGroup` status filtering, interactive CRUD/status dialogs, and a dedicated progress history screen.
 
 ## Running Tests
 
@@ -34,12 +28,17 @@ CheckPoint allows users to register active tasks or goals, record daily progress
 - [x] Activity list screen with `RecyclerView` and empty state handling
 - [x] Create activity flow via Material dialog persisted to SQLite
 
-### v0.3 — Lifecycle Management & Progress Logs (Current)
+### v0.3 — Lifecycle Management & Progress Logs (Done)
 - [x] Activity status filtering (`IN_PROGRESS`, `SUSPENDED`, `COMPLETED`)
 - [x] Update status, edit, and delete activity flows
 - [x] Progress entry logging and history view per activity
 
-### v0.4 — Detailed Progress View & Completion Notes (Planned)
-- [ ] Dedicated progress history screen/list with `RecyclerView`
-- [ ] Final comment prompt when completing or suspending an activity
-- [ ] Progress entry counter on activity cards
+### v0.4 — Detailed Progress View & Completion Notes (Done)
+- [x] Dedicated progress history screen with `RecyclerView` (`ActivityHistoryActivity` & `CheckPointEntryAdapter`)
+- [x] Final comment prompt when completing or suspending an activity
+- [x] Real-time progress entry counter on activity cards
+
+### v0.5 — Task Customization & Photo Attachments (Planned)
+- [ ] Expand `ActivityHistoryActivity` into a richer Activity Details screen for per-task customization
+- [ ] Support photo attachments linked to activities or progress entries
+- [ ] Persist attachment paths/metadata in SQLite and local app storage while keeping offline-first behavior
